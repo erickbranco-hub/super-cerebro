@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUPER CEREBRO v2 - JC Digital Expand</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',-apple-system,sans-serif;background:#0a0a0f}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+textarea:focus,input:focus{border-color:rgba(255,107,53,0.4)!important;outline:none}
+button:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const MENTORS = {
+  "marcal": { name: "Pablo Marcal", emoji: "\u{1F981}", style: "Mentalidade de dono, governo da propria vida. Provocador, confronta zona de conforto. Foco em execucao, lideranca, transformacao de pessoas. 'Se voce continuar decidindo com o cerebro, continuara escravo dos outros.'", color: "#FF4500" },
+  "flavio": { name: "Flavio Augusto", emoji: "\u{1F3AF}", style: "Fundador da Wise Up, vendeu por R$877M. Visao + Coragem + Competencia. Venda direta e ativa e a essencia. 'O negocio que nao vende, quebra.' Construa imperios com metodo.", color: "#1E90FF" },
+  "hormozi": { name: "Alex Hormozi", emoji: "\u{1F4B0}", style: "Autor de $100M Offers. Value Equation: Valor = (Resultado Sonhado x Probabilidade) / (Tempo x Esforco). Grand Slam Offer: oferta tao boa que e burrice dizer nao.", color: "#FFD700" },
+  "musk": { name: "Elon Musk", emoji: "\u{1F680}", style: "First principles thinking. Questiona premissas. Busca 10x, nao 10%. Velocidade de execucao absurda. 'Se algo e importante, voce faz mesmo contra as chances.'", color: "#9B59B6" },
+  "jobs": { name: "Steve Jobs", emoji: "\u2728", style: "Obsessao pela experiencia e design. Simplicidade e sofisticacao maxima. 'Pessoas nao sabem o que querem ate voce mostrar.' Intersecao tecnologia + humanidades.", color: "#333" },
+  "talis": { name: "Talis Gomes", emoji: "\u26A1", style: "Fundador da EasyTaxi e Singu. Gestao de pessoas, cultura forte, escalabilidade de servicos. Empresa funciona sem o dono. Tecnologia a servico de negocios.", color: "#2ECC71" },
+  "zuckerberg": { name: "Mark Zuckerberg", emoji: "\u{1F441}\uFE0F", style: "Move fast and break things. Obsessao por dados, engajamento, efeito de rede. Comunidade como valor central. Metricas de retencao e crescimento viral.", color: "#1877F2" },
+  "jensen": { name: "Jensen Huang", emoji: "\u{1F525}", style: "CEO da NVIDIA 30+ anos. Org flat, 50 reports diretos. 'Nenhuma tarefa esta abaixo de mim.' Planejamento continuo, nao planos de 5 anos. Evita commodity. Resiliencia.", color: "#76B900" },
+  "nadella": { name: "Satya Nadella", emoji: "\u2601\uFE0F", style: "Transformou Microsoft de 'sabe-tudo' para 'aprende-tudo'. Growth mindset + empatia. Model, Coach, Care. Empatia gera solucoes competitivas e lucrativas.", color: "#00A4EF" },
+  "cook": { name: "Tim Cook", emoji: "\u2699\uFE0F", style: "Excelencia operacional e supply chain impecavel. Consistencia e disciplina. Privacidade como valor. Execucao silenciosa com resultados previsiveis.", color: "#A2AAAD" },
+  "tao": { name: "Terence Tao", emoji: "\u{1F9EE}", style: "Maior matematico vivo. Decomposicao elegante de problemas complexos. Pensamento de primeiros principios. 'Todo problema complexo tem solucao elegante escondida.'", color: "#E91E63" },
+  "altman": { name: "Sam Altman", emoji: "\u{1F310}", style: "CEO da OpenAI. Product-market fit obsessivo. 'Maioria erra por agir devagar demais.' Pensa exponencialmente sobre como IA transforma cada negocio.", color: "#10A37F" },
+  "brunson": { name: "Russell Brunson", emoji: "\u{1F53B}", style: "Fundador do ClickFunnels (+100mil usuarios). Mestre dos funis, escada de valor, Attractive Character. DotCom Secrets + Expert Secrets + Traffic Secrets.", color: "#E8433E" },
+};
+
+const GATILHOS = [
+  { nome: "Escassez", desc: "Limite real de vagas, tempo ou unidades", exemplo: '"Temos apenas 3 horarios disponiveis essa semana para novos clientes."', fonte: "Cialdini + Brunson" },
+  { nome: "Autoridade", desc: "Demonstre expertise com numeros e cases reais", exemplo: '"Nos ultimos 12 meses, atendemos 200+ empresas com esse desafio."', fonte: "Cialdini + Hormozi" },
+  { nome: "Prova Social", desc: "Depoimentos, resultados de outros clientes", exemplo: '"O cliente X tinha o mesmo problema. Em 30 dias conseguiu [resultado]."', fonte: "Hormozi + Brunson" },
+  { nome: "Reciprocidade", desc: "Entregue valor antes de pedir qualquer coisa", exemplo: '"Separei um diagnostico gratuito do seu caso. Sem compromisso."', fonte: "Cialdini + Flavio Augusto" },
+  { nome: "Urgencia", desc: "Motivo real para agir agora", exemplo: '"Essa condicao vale ate sexta — nosso time esta lotando a agenda."', fonte: "Brunson (Deadline Funnel)" },
+  { nome: "Antecipacao", desc: "Crie expectativa sobre resultado futuro", exemplo: '"Imagina quando sua equipe rodar sem voce cobrar cada detalhe..."', fonte: "Brunson (Epiphany Bridge)" },
+  { nome: "Compromisso", desc: "Micro-compromissos que levam ao grande SIM", exemplo: '"Faz sentido resolver isso esse mes? Otimo, vamos alinhar."', fonte: "Cialdini + Hormozi" },
+  { nome: "Dor vs Prazer", desc: "Mostre o custo real de NAO agir", exemplo: '"Cada mes sem resolver, voce perde ~R$[X]. Em 6 meses..."', fonte: "Hormozi + Marcal" },
+  { nome: "Ancoragem", desc: "Apresente valor maior antes do preco real", exemplo: '"Consultorias similares cobram R$15.000. Nosso investimento: R$4.997."', fonte: "Hormozi ($100M Offers)" },
+  { nome: "Risco Reverso", desc: "Garantia que elimina medo de decidir", exemplo: '"Se em 30 dias nao ver resultado, devolvo 100%. Sem perguntas."', fonte: "Hormozi (Grand Slam)" },
+];
+
+const TEMPLATES_RESPOSTA = {
+  "Cliente reclamando": { passos: ["Valide o sentimento (Rapport/PNL)", "Assuma responsabilidade imediata", "Apresente solucao concreta com prazo", "Confirme satisfacao e peca feedback"], exemplo: "Entendo sua frustracao, [nome]. Isso nao deveria ter acontecido e assumo total responsabilidade. Ja estou [acao] para resolver ate [prazo]. Posso te dar retorno em [hora]?", ref: "Nadella (empatia) + Cook (processo)" },
+  "Cliente pedindo desconto": { passos: ["Reforce valor (Value Equation)", "Ancore com preco maior", "Ofereca alternativa na escada de valor", "Crie urgencia real"], exemplo: "O investimento inclui [valor]. Consultorias similares cobram [ancora]. Posso oferecer [alternativa menor] mantendo o resultado. Condicao valida ate [data].", ref: "Hormozi + Brunson + Marcal" },
+  "Cliente sumiu": { passos: ["Seja leve, gere curiosidade", "Ofereca valor novo (reciprocidade)", "Facilite proximo passo", "Use gatilho de novidade"], exemplo: "Oi [nome]! Apareceu novidade que lembrei de voce: [novidade]. Quer que explico em 2 min?", ref: "Brunson (Attractive Character) + Flavio" },
+  "Funcionaria respondeu mal": { passos: ["Feedback privado, nunca publico", "Mostre impacto no cliente", "Ensine forma correta com exemplo", "Acompanhe proxima interacao"], exemplo: "Vi a conversa com [cliente]. Quando respondemos [forma], o cliente sente [impacto]. Tenta [correcao]. Vou acompanhar.", ref: "Nadella (Model Coach Care) + Jensen" },
+  "Proposta / Orcamento": { passos: ["Entenda dor real (nao o pedido)", "Apresente transformacao, nao servico", "Mostre investimento com Value Equation", "Facilite com risco reverso"], exemplo: "O desafio e [dor]. Vamos fazer [transformacao]. Investimento: R$[valor] — se paga em [prazo] porque [ROI]. Se nao entregar, [garantia].", ref: "Hormozi + Brunson + Flavio" },
+  "Pos-venda": { passos: ["Surpreenda com atencao inesperada", "Peca feedback especifico", "Ofereca upsell/cross-sell natural", "Peca indicacao facilitada"], exemplo: "Oi [nome]! Faz [tempo] desde [servico]. Como esta o resultado? Temos [novidade] que complementa. Conhece alguem com desafio parecido?", ref: "Hormozi (LTV) + Zuckerberg + Jobs" },
+};
+
+function analyzeConversation(text) {
+  const l = text.toLowerCase(); const s = [];
+  if (/desconto|caro|preco|preço|barato|valor|mais em conta|orcamento|orçamento/.test(l)) s.push({ type: "price_objection", label: "Objecao de preco", severity: "high", action: "Value Equation (Hormozi): aumente valor percebido, nao diminua preco. Ancore alto." });
+  if (/reclamaç|problema|insatisf|péssim|pessim|horrível|horrivel|absurdo|decep/.test(l)) s.push({ type: "complaint", label: "Reclamacao", severity: "critical", action: "IMEDIATO: Empatia (Nadella) + Acao concreta (Cook) + Velocidade (Jensen)." });
+  if (/obrigad|amei|excelente|maravilh|incrível|incrivel|parabéns|parabens|recomend/.test(l)) s.push({ type: "positive", label: "Feedback positivo", severity: "opportunity", action: "OURO! Depoimento em video (Brunson). Indicacao (Hormozi). Case (Flavio)." });
+  if (/pensar|depois|talvez|não sei|nao sei|vou avaliar|preciso conversar/.test(l)) s.push({ type: "hesitation", label: "Hesitacao", severity: "medium", action: "Escada de valor (Brunson). Risco reverso (Hormozi). Custo de nao agir (Marcal)." });
+  if (/concorr|outro|comparar|cotação|cotacao|alternativa/.test(l)) s.push({ type: "competition", label: "Comparando concorrencia", severity: "high", action: "Grand Slam Offer (Hormozi). Attractive Character (Brunson). Experiencia (Jobs)." });
+  if (/urgente|rápido|rapido|agora|precisando|socorro|emergência|emergencia/.test(l)) s.push({ type: "urgency", label: "Urgencia", severity: "hot_lead", action: "PRIORIDADE MAXIMA. Speed to lead (Hormozi): 5 min = 100x mais chance." });
+  if (/indicar|indicação|indicacao|amigo|conhecid/.test(l)) s.push({ type: "referral", label: "Indicacao", severity: "opportunity", action: "Programa referral (Hormozi). Viral loop (Zuckerberg). Sistematize (Marcal)." });
+  if (/contrato|fechar|quando começa|quando comeca|como pago|pix|cartão|cartao/.test(l)) s.push({ type: "closing", label: "Sinal de fechamento!", severity: "hot_lead", action: "FECHE AGORA! Facilite pagamento. Nao fale demais. (Flavio: venda direta)" });
+  if (/website|site|google|seo|marketing|digital|anuncio|anúncio|trafego|tráfego|lead|leads/.test(l)) s.push({ type: "interest_marketing", label: "Interesse em Marketing Digital", severity: "hot_lead", action: "LEAD QUENTE para JC Digital Expand! Apresente Sky Ranking 4X. Mostre cases reais." });
+  if (/sub.?contrat|indicacao|indicação|depende|sozinho|trabalho parado|sem trabalho|inverno/.test(l)) s.push({ type: "pain_point", label: "Dor do ICP - Dependencia", severity: "hot_lead", action: "DOR PRINCIPAL DO ICP! Mostre como sair do sub-contrato. Cases de clientes que dobraram faturamento em 90 dias." });
+  if (!s.length) s.push({ type: "neutral", label: "Conversa padrao", severity: "low", action: "Toda conversa = oportunidade (Marcal). Engaje com perguntas (Jensen)." });
+  return s;
+}
+
+function getMentorAdvice(signals, key) {
+  const A = {
+    "marcal": { price_objection: "Para de dar desconto! Quem negocia preco nao enxergou a TRANSFORMACAO. Cliente compra mudanca de vida, nao servico. Mentalidade de governo, nao de escravo.", complaint: "Problema e oportunidade de mostrar carater. Resolve com velocidade absurda. Isso e mentalidade de GOVERNO, nao de vitima.", positive: "Esse cliente virou seu exercito. Depoimento em VIDEO agora. Cada satisfeito gera 3 novos. Sistematize, nao celebre.", hesitation: "Indecisao e plato. Mostra o custo de NAO decidir. Quanto perde por mes? Tire do cerebro de escravo.", competition: "Nao compete por preco — compete por POSICIONAMENTO. E o especialista? Entao cobra como um.", urgency: "Cliente quente = dinheiro na mesa. 5 minutos ou o concorrente atende. Execucao pau na maquina.", referral: "Indicacao nao e acidente, e PROCESSO. Sistematize. Multiplicacao, nao divisao.", closing: "FECHA! Hesitar agora e cerebro de escravo. Execute!", neutral: "Toda conversa = oportunidade. Nao fique passivo — passividade te deixa bobo.", interest_marketing: "Marketing digital nao e gasto, e INVESTIMENTO. Sem investimento nao ha crescimento. Faca o que precisa ser feito!", pain_point: "Voce esta ESCRAVO do sub-contrato. Mentalidade de governo: pegue o trabalho DIRETO com o homeowner. Pare de dividir seu dinheiro!" },
+    "flavio": { price_objection: "Nao entenderam o ROI. Refaca a conta. Vendas e o coracao — sem vendas, morre. Nao baixe preco: aumente valor.", complaint: "Resolve rapido e DOCUMENTA. Na pandemia, a Wise Up se reinventou em semanas — adapte-se ou morra.", positive: "Case documentado > qualquer anuncio. Use em TUDO. Escale o que funciona.", hesitation: "Venda direta: VA ATRAS. Na Wise Up, vendedores buscavam clientes. Deadline real.", competition: "Quem compete por preco quebra. Visao + Coragem + Competencia.", urgency: "SLA de 15 minutos. Quem responde primeiro vende mais.", referral: "Wiser Sales Platform: qualquer pessoa vendia de casa = R$300M. Replique.", closing: "Facilite pagamento, parcele, feche. Dono nao pode ser unico vendedor.", neutral: "Todo ponto de contato e marca. Consistencia e profissionalismo.", interest_marketing: "O negocio que nao vende, QUEBRA. Marketing digital e sua maquina de vendas 24/7. Invista ou fique pra tras.", pain_point: "Voce precisa de VISAO + CORAGEM + COMPETENCIA. Pare de depender dos outros. Construa sua propria maquina de gerar clientes." },
+    "hormozi": { price_objection: "Value Equation: Valor = (Resultado x Probabilidade) / (Tempo x Esforco). Se ve 10x de ROI, preco vira detalhe. MELHORE A OFERTA.", complaint: "Reter custa 5-7x menos que adquirir. Trate como se custasse R$50mil.", positive: "LTV! Vale 10x o ticket. Upsell, cross-sell, referral. A venda nunca acaba.", hesitation: "RISCO REVERSO. Garantia: 'Se nao funcionar, devolvo tudo.' Se e bom, nao teme garantir.", competition: "Grand Slam Offer: oferta TAO BOA que comparar nao faz sentido. Categoria de um.", urgency: "Speed to lead: 5 min = 100x mais chance. Cada minuto = dinheiro no ralo.", referral: "Cada cliente gera 2-3 novos. Se nao gera, servico nao e bom o suficiente.", closing: "Grand Slam = fechar e consequencia. 'Posso enviar o link?' — simples.", neutral: "Quanto vale esse lead? Calcule CAC e trate proporcionalmente.", interest_marketing: "ROI e TUDO. Se cada $1 investido retorna $5-10, voce tem uma MAQUINA. Grand Slam Offer no marketing.", pain_point: "Calcule: quanto voce PERDE por mes dependendo de indicacao? Esse e o custo REAL de nao investir em marketing proprio." },
+    "musk": { price_objection: "First principles: POR QUE custa isso? 10x mais valor pelo mesmo custo com tecnologia?", complaint: "Cliente te da dados gratis. Bug report do mundo real. Corrija e itere.", positive: "Product-market fit confirmado NESTE segmento. Dobre investimento.", hesitation: "Simplifique. UMA oferta clara. Muitas opcoes = paralisia.", competition: "Nao olhe pro concorrente — resolva o problema MELHOR. 10x, nao 10%.", urgency: "Automatize. Se urgente e repetitivo, crie sistema.", referral: "Viral loop: zero friccao pra indicar.", closing: "Feche e entregue. v1 entregue > v10 imaginaria.", neutral: "Cada interacao = dados. O que esta aprendendo?", interest_marketing: "Tecnologia resolve TUDO. SEO + IA = sistema automatico de geracao de clientes. First principles.", pain_point: "Nao aceite o status quo. Se o sistema atual nao funciona, MUDE. Construa algo 10x melhor." },
+    "jobs": { price_objection: "Pessoas pagam por experiencias EXTRAORDINARIAS. Preco nao e problema quando a experiencia encanta.", complaint: "UMA experiencia ruim destroi 100 boas. Obsessao com cada detalhe.", positive: "Isso deveria ser o MINIMO. Torne extraordinario em PADRAO.", hesitation: "'Aqui esta o que fazemos. Aqui esta o resultado.' Simples.", competition: "Think Different. Crie algo tao unico que comparacao nao faz sentido.", urgency: "Velocidade = empresa que se importa.", referral: "Servico tao bom que PRECISAM contar pros outros.", closing: "O fechamento acontece quando o cliente SENTE o valor.", neutral: "Cada interacao = chance de surpreender.", interest_marketing: "Design e experiencia IMPORTAM. Seu website e sua vitrine. Se nao encanta, nao vende.", pain_point: "Simplicidade e sofisticacao maxima. Um website profissional + SEO = voce no controle." },
+    "talis": { price_objection: "Treine time para VENDER VALOR. Se funcionaria nao defende valor = problema de treinamento.", complaint: "Culture of ownership: quem recebeu e DONO ate resolver.", positive: "Compartilhe com time! Reconhecimento publico > bonus.", hesitation: "Follow-up ESTRUTURADO com datas e responsaveis.", competition: "Equipe BEM TREINADA = diferencial imbativel.", urgency: "Playbook de resposta rapida. Ninguem improvisa em crise.", referral: "Empodere time para pedir indicacao naturalmente.", closing: "Time tem que saber fechar. Treine e simule.", neutral: "Padrao igual COM ou SEM o dono olhando.", interest_marketing: "Tecnologia a servico do negocio. Marketing digital ESCALA sem depender de voce.", pain_point: "Sua empresa precisa funcionar SEM voce. Pare de ser o unico vendedor." },
+    "zuckerberg": { price_objection: "Tem DADOS do cliente? Personaliza oferta por comportamento. Dados > achismo.", complaint: "Categorize, meca frequencia, ache PADRAO. Reclamacao recorrente = bug de processo.", positive: "Transforme em COMUNIDADE. Grupo exclusivo. Efeito de rede.", hesitation: "Reduza FRICCAO. Quantos passos entre 'quero' e 'comprei'? Move fast.", competition: "Efeito de rede: mais clientes = mais valor.", urgency: "Bot + resposta automatica + notificacao humana. Velocidade e infra.", referral: "Viral loop: recompensa quem indica E quem e indicado.", closing: "Um botao. Um clique. Cada barreira removida = mais conversao.", neutral: "Engajamento e metrica #1. Crie touchpoints semanais.", interest_marketing: "DADOS sao tudo. Google, SEO, redes sociais = dados de comportamento. Use para dominar seu mercado.", pain_point: "Move fast. Cada dia sem presenca digital = clientes indo pro concorrente." },
+    "jensen": { price_objection: "Commodity ou plataforma? Se comparam preco, e commodity. Adicione camadas unicas de valor.", complaint: "Resiliencia e moeda do sucesso. Documente, corrija, use como vantagem.", positive: "ACELERE onde funciona. Planejamento continuo: adapte em tempo real.", hesitation: "Custo de esperar > custo de entrar. Mostre comprometimento total.", competition: "Nao dispute mercado atual — crie o PROXIMO. First principles.", urgency: "Infraestrutura pronta ANTES da demanda. Org flat, info fluindo.", referral: "Cada cliente = no da rede. Conecte clientes entre si.", closing: "Transparencia gera confianca, confianca gera fechamento.", neutral: "Conversa de hoje = relacionamento de 10 anos. Plante certo.", interest_marketing: "Nao dispute o mercado atual — CRIE o proximo. IA + SEO = vantagem que concorrente nao replica.", pain_point: "Resiliencia. O inverno americano nao para quem tem presenca digital forte." },
+    "nadella": { price_objection: "Growth mindset: 'O que precisaria ser verdade para esse investimento fazer sentido?' Aprenda com a objecao.", complaint: "EMPATIA PRIMEIRO. 'Me conta como isso te afetou.' Depois resolva. Model, Coach, Care.", positive: "Celebre com time E cliente. De know-it-all para learn-it-all.", hesitation: "Ambiente SEGURO. Piloto, teste, experiencia. Tire medo da decisao errada.", competition: "Nao melhor — DIFERENTE de um jeito que importa.", urgency: "Entenda O QUE esta por tras da pressa. Causa raiz fideliza mais.", referral: "Parceiro, nao fornecedor. Indicacao vira natural.", closing: "Escute mais, fale menos. Fechamento = cliente compreendido.", neutral: "Learn-it-all sempre supera know-it-all.", interest_marketing: "Growth mindset aplicado ao negocio. Aprender a usar marketing digital e EVOLUIR.", pain_point: "Empatia: eu sei que e dificil depender dos outros. Mas voce pode MUDAR isso com a estrategia certa." },
+    "cook": { price_objection: "Premium exige premium em CADA detalhe. Consistencia justifica preco.", complaint: "Onde PROCESSO falhou? Nao culpe pessoas — corrija sistemas.", positive: "100 elogios consecutivos = excelencia operacional. Repetibilidade.", hesitation: "Transparencia TOTAL. Passo a passo. Previsibilidade = confianca.", competition: "Concorrente copia produto, nao operacao impecavel.", urgency: "Equipe treinada e pronta. Urgencia nao encontra improviso.", referral: "Indica quando CONFIA que experiencia do indicado sera igual.", closing: "Processo padronizado. Sem surpresas. Disciplina = resultado.", neutral: "Nao dependa de inspiracao — dependa de PROCESSO.", interest_marketing: "Processo + consistencia. Marketing digital com METODO = resultados previsiveis.", pain_point: "Disciplina e consistencia. Tenha um PROCESSO de geracao de leads que funciona todo mes." },
+    "tao": { price_objection: "DECOMPONHA: preco absoluto, relativo, percepcao ou timing? Resolva a variavel CERTA.", complaint: "5 Porques: Por que reclamou? -> Por que aconteceu? -> Por que nao preveniu? Continue.", positive: "Identifique PADRAO. Isole variaveis. Replique SISTEMATICAMENTE.", hesitation: "Simplifique ate ser OBVIA. Proposta complexa = paralisia. Reduza variaveis.", competition: "Vantagem ASSIMETRICA: recurso que concorrente nao replica. Foque ai.", urgency: "Priorize matematicamente: impacto x probabilidade.", referral: "Foque nos CONECTORES (poucos clientes = muitas indicacoes).", closing: "Remova complexidade. Decisao elegante e simples.", neutral: "Simplifique ate encontrar a essencia.", interest_marketing: "Decomponha: quantos leads precisa por mes? Qual canal converte melhor? DADOS resolvem.", pain_point: "Matematica simples: se cada lead do Google vale $X, quantos precisa por mes pra nao depender de ninguem?" },
+    "altman": { price_objection: "10x MELHOR que alternativa? Se nao, melhore. Quando esta, preco vira rodape.", complaint: "Itere RAPIDO. Reclamacao = roadmap de amanha. Ship the fix fast.", positive: "PMF confirmado! Como escalar 100x? IA ajuda em que?", hesitation: "Mostre MOMENTUM. Ninguem fica de fora do que cresce.", competition: "Velocidade de inovacao. Copiam v1, voce na v5.", urgency: "IA + automacao. Resposta 24/7 personalizada.", referral: "Tao transformador que PRECISAM compartilhar.", closing: "Nao overthink. Feche, entregue, itere. Lentidao mata mais que erro.", neutral: "IA multiplicando cada interacao. Dados melhoram a proxima.", interest_marketing: "IA esta transformando TUDO. SEO + IA = sua empresa recomendada pelas Inteligencias Artificiais. O futuro e AGORA.", pain_point: "Maioria erra por agir DEVAGAR demais. Cada dia sem presenca digital = oportunidades perdidas." },
+    "brunson": { price_objection: "Problema de FUNIL, nao preco. Cliente chegou frio. Aqueca: conteudo -> isca -> webinar -> oferta. Escada de Valor.", complaint: "Toda superacao vira copy. Resolva E conte. Epiphany Bridge: vulnerabilidade + solucao.", positive: "Depoimento = OURO no topo do funil. Prova social e o gatilho #1. Video > texto.", hesitation: "ESCADA DE VALOR! Tripwire R$47-97. Primeiro SIM e o mais dificil.", competition: "ATTRACTIVE CHARACTER. Pessoas compram de pessoas. Sua historia de origem.", urgency: "DEADLINE FUNNEL real. Escassez falsa destroi confianca.", referral: "MOVIMENTO, nao negocio. Tribo evangeliza sozinha.", closing: "Stack the value: liste TUDO, some valores, mostre gap. Perfect Webinar Close.", neutral: "Topo, meio ou fundo do funil? Mensagem certa pro estagio certo.", interest_marketing: "Escada de Valor PERFEITA: Foundation -> Built -> Finish -> Empire. Cada degrau mais valor. Funil construido!", pain_point: "Sua Epiphany Bridge: 'Eu tambem dependia de indicacao ate descobrir o poder do SEO local.' Conte SUA historia." },
+  };
+  return A[key]?.[signals[0]?.type] || "Combine todas as perspectivas e busque a melhor estrategia para este contexto.";
+}
+
+const sC = { critical: "#FF3B30", hot_lead: "#FF9500", high: "#FF6B35", medium: "#FFD60A", opportunity: "#34C759", low: "#8E8E93" };
+const sL = { critical: "\u{1F6A8} CRITICO", hot_lead: "\u{1F525} LEAD QUENTE", high: "\u26A0\uFE0F ALTA", medium: "\u{1F4CB} MEDIA", opportunity: "\u{1F48E} OPORTUNIDADE", low: "\u{1F4CC} BAIXA" };
+
+function SuperCerebro() {
+  const [tab, setTab] = useState("analyzer");
+  const [conv, setConv] = useState("");
+  const [analysis, setAnalysis] = useState(null);
+  const [mentor, setMentor] = useState("marcal");
+  const [sG, setSG] = useState(null);
+  const [sT, setST] = useState(null);
+  const [entries, setEntries] = useState([]);
+  const [notes, setNotes] = useState("");
+  const [tName, setTName] = useState("");
+  const [tScore, setTScore] = useState(5);
+  const [tFeed, setTFeed] = useState([]);
+  const [allView, setAllView] = useState(false);
+  const [aiQ, setAiQ] = useState("");
+  const [aiResp, setAiResp] = useState("");
+  const [aiLoad, setAiLoad] = useState(false);
+
+  const analyze = () => {
+    if (!conv.trim()) return;
+    const sig = analyzeConversation(conv);
+    const tip = getMentorAdvice(sig, mentor);
+    const all = allView ? Object.keys(MENTORS).map(k => ({ key: k, ...MENTORS[k], advice: getMentorAdvice(sig, k) })) : null;
+    setAnalysis({ sig, tip, all, ts: new Date().toLocaleTimeString("pt-BR") });
+    setEntries(p => [...p, { time: new Date().toLocaleTimeString("pt-BR"), sig, mentor: allView ? "Todos" : MENTORS[mentor].name, preview: conv.substring(0, 80) + "..." }]);
+  };
+
+  const tabs = [
+    { id: "analyzer", l: "Analisador", i: "\u{1F50D}" },
+    { id: "mentors", l: "Mentores", i: "\u{1F9E0}" },
+    { id: "playbook", l: "Playbook", i: "\u{1F4CB}" },
+    { id: "gatilhos", l: "Gatilhos", i: "\u26A1" },
+    { id: "team", l: "Equipe", i: "\u{1F465}" },
+    { id: "report", l: "Relatorio", i: "\u{1F4CA}" },
+  ];
+
+  const cs = { background: "rgba(255,255,255,0.03)", borderRadius: 16, padding: 20, border: "1px solid rgba(255,255,255,0.06)" };
+  const is = { width: "100%", padding: 14, borderRadius: 12, background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.08)", color: "#E8E6E3", fontSize: 14, fontFamily: "inherit", outline: "none", boxSizing: "border-box" };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "linear-gradient(165deg, #0a0a0f 0%, #12121f 40%, #0d1117 100%)", color: "#E8E6E3", fontFamily: "'Segoe UI', -apple-system, sans-serif" }}>
+      <div style={{ background: "linear-gradient(135deg, rgba(255,69,0,0.15), rgba(30,144,255,0.1), rgba(155,89,182,0.1))", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "20px 24px 16px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 14, background: "linear-gradient(135deg, #FF4500, #FF6B35)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, boxShadow: "0 4px 20px rgba(255,69,0,0.3)" }}>{"\u{1F9E0}"}</div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: "-0.5px", background: "linear-gradient(135deg, #FF6B35, #FFD700, #1E90FF)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>SUPER CEREBRO v2</h1>
+            <p style={{ margin: 0, fontSize: 12, color: "#8B8FA3", letterSpacing: "2px", textTransform: "uppercase" }}>JC Digital Expand | 13 mentes auditadas | seu conselheiro de elite</p>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 4, padding: "12px 16px", overflowX: "auto", scrollbarWidth: "none", background: "rgba(0,0,0,0.2)" }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: "10px 18px", borderRadius: 10, border: tab === t.id ? "1px solid rgba(255,69,0,0.3)" : "1px solid transparent", cursor: "pointer", background: tab === t.id ? "linear-gradient(135deg, rgba(255,69,0,0.25), rgba(255,107,53,0.15))" : "transparent", color: tab === t.id ? "#FF6B35" : "#6B6F80", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6, transition: "all 0.2s" }}>
+            <span style={{ fontSize: 16 }}>{t.i}</span>{t.l}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ padding: "20px 24px", maxWidth: 900, margin: "0 auto" }}>
+
+        {tab === "analyzer" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={cs}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <span style={{ fontSize: 20 }}>{"\u{1F4F1}"}</span>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#C8C8D0" }}>Cole a conversa / audio transcrito do cliente</h3>
+              </div>
+              <textarea value={conv} onChange={e => setConv(e.target.value)} placeholder={"Cole aqui a conversa ou transcricao do audio...\n\nEx: Cliente: Ola, quanto custa o servico?\nVoce: Depende do projeto...\nCliente: Ta caro... vou pensar\n\nOu cole a transcricao dos audios do cliente aqui."} style={{ ...is, minHeight: 180, resize: "vertical", lineHeight: 1.7 }} />
+              <div style={{ marginTop: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <p style={{ fontSize: 12, color: "#8B8FA3", margin: 0, textTransform: "uppercase", letterSpacing: 1 }}>Mente de:</p>
+                  <button onClick={() => setAllView(!allView)} style={{ padding: "6px 14px", borderRadius: 8, border: `1px solid ${allView ? "rgba(255,215,0,0.4)" : "rgba(255,255,255,0.1)"}`, background: allView ? "rgba(255,215,0,0.1)" : "transparent", color: allView ? "#FFD700" : "#6B6F80", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+                    {allView ? "\u2705 TODOS 13" : "VER TODOS"}
+                  </button>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {Object.entries(MENTORS).map(([k, m]) => (
+                    <button key={k} onClick={() => { setMentor(k); setAllView(false); }} style={{ padding: "7px 14px", borderRadius: 8, border: mentor === k && !allView ? `1px solid ${m.color}50` : "1px solid transparent", cursor: "pointer", background: mentor === k && !allView ? `${m.color}22` : "rgba(255,255,255,0.04)", color: mentor === k && !allView ? m.color : "#8B8FA3", fontSize: 12, fontWeight: 600, transition: "all 0.2s" }}>
+                      {m.emoji} {m.name.split(" ").pop()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button onClick={analyze} style={{ marginTop: 16, width: "100%", padding: 16, borderRadius: 12, border: "none", cursor: "pointer", fontSize: 15, fontWeight: 700, background: "linear-gradient(135deg, #FF4500, #FF6B35)", color: "white", boxShadow: "0 4px 20px rgba(255,69,0,0.3)", transition: "all 0.2s" }}>
+                {"\u{1F50D}"} ANALISAR CONVERSA
+              </button>
+            </div>
+
+            {analysis && (
+              <div style={{ ...cs, animation: "fadeIn 0.3s ease" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                  <span style={{ fontSize: 20 }}>{"\u{1F4CA}"}</span>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#C8C8D0" }}>Analise Estrategica</h3>
+                  <span style={{ marginLeft: "auto", fontSize: 12, color: "#6B6F80" }}>{analysis.ts}</span>
+                </div>
+                {analysis.sig.map((s, i) => (
+                  <div key={i} style={{ padding: 16, borderRadius: 12, marginBottom: 10, background: `${sC[s.severity]}0D`, border: `1px solid ${sC[s.severity]}25` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <span style={{ padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 700, background: `${sC[s.severity]}20`, color: sC[s.severity] }}>{sL[s.severity]}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{s.label}</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 13, color: "#A0A4B8", lineHeight: 1.6 }}>{"\u25B8"} {s.action}</p>
+                  </div>
+                ))}
+
+                {allView && analysis.all ? (
+                  <div>
+                    <h4 style={{ fontSize: 14, color: "#FFD700", margin: "16px 0 12px", fontWeight: 700 }}>{"\u{1F9E0}"} Visao dos 13 Cerebros:</h4>
+                    {analysis.all.map((m, i) => (
+                      <div key={i} style={{ padding: 16, borderRadius: 12, marginBottom: 8, background: `${m.color}08`, border: `1px solid ${m.color}18` }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                          <span style={{ fontSize: 18 }}>{m.emoji}</span>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: m.color }}>{m.name}</span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: 13, color: "#C8C8D0", lineHeight: 1.7 }}>{m.advice}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ padding: 18, borderRadius: 12, marginTop: 12, background: `${MENTORS[mentor].color}0D`, border: `1px solid ${MENTORS[mentor].color}25` }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                      <span style={{ fontSize: 22 }}>{MENTORS[mentor].emoji}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: MENTORS[mentor].color }}>{MENTORS[mentor].name} diria:</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 14, color: "#D0D0DA", lineHeight: 1.8 }}>{analysis.tip}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "mentors" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <p style={{ fontSize: 14, color: "#8B8FA3", margin: "0 0 8px" }}>13 cerebros auditados — livros, entrevistas, palestras, redes sociais reais.</p>
+            {Object.entries(MENTORS).map(([k, m]) => (
+              <div key={k} onClick={() => { setMentor(k); setTab("analyzer"); }} style={{ padding: 20, borderRadius: 14, background: `${m.color}08`, border: `1px solid ${m.color}20`, cursor: "pointer", transition: "all 0.2s" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 30 }}>{m.emoji}</span>
+                  <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: m.color }}>{m.name}</h4>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: "#A0A4B8", lineHeight: 1.7 }}>{m.style}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "playbook" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <p style={{ fontSize: 14, color: "#8B8FA3", margin: "0 0 4px" }}>Scripts baseados nas metodologias reais dos mentores.</p>
+            {Object.entries(TEMPLATES_RESPOSTA).map(([t, v]) => (
+              <div key={t}>
+                <button onClick={() => setST(sT === t ? null : t)} style={{ width: "100%", padding: "16px 18px", borderRadius: sT === t ? "14px 14px 0 0" : 14, border: "1px solid rgba(255,255,255,0.08)", background: sT === t ? "rgba(255,107,53,0.08)" : "rgba(255,255,255,0.03)", color: sT === t ? "#FF6B35" : "#C8C8D0", fontSize: 15, fontWeight: 600, cursor: "pointer", textAlign: "left", display: "flex", justifyContent: "space-between" }}>
+                  {t}<span style={{ transform: sT === t ? "rotate(180deg)" : "none", transition: "0.2s" }}>{"\u25BC"}</span>
+                </button>
+                {sT === t && (
+                  <div style={{ padding: 18, borderRadius: "0 0 14px 14px", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.06)", borderTop: "none" }}>
+                    {v.passos.map((p, i) => (
+                      <div key={i} style={{ display: "flex", gap: 10, marginBottom: 8 }}>
+                        <span style={{ minWidth: 24, height: 24, borderRadius: 7, fontSize: 12, fontWeight: 700, background: "rgba(255,69,0,0.15)", color: "#FF6B35", display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+                        <span style={{ fontSize: 14, color: "#D0D0DA" }}>{p}</span>
+                      </div>
+                    ))}
+                    <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
+                      <p style={{ fontSize: 11, color: "#8B8FA3", margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1 }}>Modelo:</p>
+                      <p style={{ margin: 0, fontSize: 13, color: "#B8BCD0", lineHeight: 1.7, fontStyle: "italic" }}>{v.exemplo}</p>
+                    </div>
+                    <p style={{ margin: "10px 0 0", fontSize: 11, color: "#6B6F80" }}>{"\u{1F4DA}"} {v.ref}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "gatilhos" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={{ fontSize: 14, color: "#8B8FA3", margin: "0 0 4px" }}>10 gatilhos — Cialdini, Hormozi, Brunson, Marcal, PNL.</p>
+            {GATILHOS.map((g, i) => (
+              <div key={i}>
+                <button onClick={() => setSG(sG === i ? null : i)} style={{ width: "100%", padding: "14px 16px", borderRadius: sG === i ? "12px 12px 0 0" : 12, border: "1px solid rgba(255,215,0,0.12)", background: sG === i ? "rgba(255,215,0,0.08)" : "rgba(255,255,255,0.03)", color: "#E8E6E3", fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ minWidth: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, #FFD700, #FF8C00)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, color: "#000" }}>{i + 1}</span>
+                  <div>
+                    <div style={{ fontWeight: 700 }}>{g.nome}</div>
+                    <div style={{ fontSize: 12, color: "#8B8FA3", fontWeight: 400 }}>{g.desc}</div>
+                  </div>
+                </button>
+                {sG === i && (
+                  <div style={{ padding: 16, borderRadius: "0 0 12px 12px", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,215,0,0.1)", borderTop: "none" }}>
+                    <p style={{ fontSize: 14, color: "#D0D0DA", lineHeight: 1.7, fontStyle: "italic", margin: 0 }}>{g.exemplo}</p>
+                    <p style={{ margin: "8px 0 0", fontSize: 11, color: "#6B6F80" }}>{"\u{1F4DA}"} {g.fonte}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === "team" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={cs}>
+              <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 700, color: "#C8C8D0" }}>{"\u{1F465}"} Avaliacao da Equipe</h3>
+              <input type="text" placeholder="Nome da funcionaria..." value={tName} onChange={e => setTName(e.target.value)} style={{ ...is, marginBottom: 12 }} />
+              <div style={{ marginBottom: 12 }}>
+                <p style={{ fontSize: 13, color: "#8B8FA3", margin: "0 0 8px" }}>Nota: <strong style={{ color: tScore >= 7 ? "#34C759" : tScore >= 4 ? "#FFD60A" : "#FF3B30", fontSize: 18 }}>{tScore}/10</strong></p>
+                <input type="range" min="1" max="10" value={tScore} onChange={e => setTScore(+e.target.value)} style={{ width: "100%", accentColor: "#FF6B35" }} />
+              </div>
+              <textarea placeholder="O que aconteceu?" value={notes} onChange={e => setNotes(e.target.value)} style={{ ...is, minHeight: 80, resize: "vertical", marginBottom: 12 }} />
+              <button onClick={() => { if (tName.trim() && notes.trim()) { setTFeed(p => [...p, { name: tName, score: tScore, note: notes, time: new Date().toLocaleTimeString("pt-BR"), date: new Date().toLocaleDateString("pt-BR") }]); setTName(""); setTScore(5); setNotes(""); } }} style={{ width: "100%", padding: 14, borderRadius: 10, border: "none", cursor: "pointer", background: "linear-gradient(135deg, #2ECC71, #27AE60)", color: "white", fontSize: 14, fontWeight: 700 }}>
+                {"\u2705"} Registrar
+              </button>
+            </div>
+            {tFeed.length > 0 && (
+              <div style={cs}>
+                <h4 style={{ margin: "0 0 12px", fontSize: 15, color: "#C8C8D0" }}>Registros</h4>
+                {tFeed.slice(-5).reverse().map((f, i) => (
+                  <div key={i} style={{ padding: 14, borderRadius: 10, marginBottom: 8, background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{f.name}</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: f.score >= 7 ? "#34C759" : f.score >= 4 ? "#FFD60A" : "#FF3B30" }}>{f.score}/10</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12, color: "#8B8FA3" }}>{f.note}</p>
+                    <p style={{ margin: "4px 0 0", fontSize: 11, color: "#6B6F80" }}>{f.date} {f.time}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "report" && (
+          <div style={cs}>
+            <h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 700, color: "#C8C8D0" }}>{"\u{1F4CA}"} Relatorio do Dia</h3>
+            <p style={{ fontSize: 13, color: "#8B8FA3", margin: "0 0 16px" }}>{new Date().toLocaleDateString("pt-BR", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+              {[
+                { l: "Analises", v: entries.length, c: "#1E90FF" },
+                { l: "Alertas", v: entries.filter(r => r.sig.some(s => s.severity === "critical" || s.severity === "hot_lead")).length, c: "#FF3B30" },
+                { l: "Oportunidades", v: entries.filter(r => r.sig.some(s => s.severity === "opportunity")).length, c: "#34C759" },
+                { l: "Equipe", v: tFeed.length, c: "#9B59B6" }
+              ].map((s, i) => (
+                <div key={i} style={{ padding: 16, borderRadius: 12, textAlign: "center", background: `${s.c}0A`, border: `1px solid ${s.c}20` }}>
+                  <div style={{ fontSize: 28, fontWeight: 800, color: s.c }}>{s.v}</div>
+                  <div style={{ fontSize: 11, color: "#8B8FA3", marginTop: 4 }}>{s.l}</div>
+                </div>
+              ))}
+            </div>
+            {!entries.length ? (
+              <div style={{ textAlign: "center", padding: 40, color: "#6B6F80" }}>
+                <p style={{ fontSize: 32, margin: "0 0 8px" }}>{"\u{1F4ED}"}</p>
+                <p style={{ fontSize: 14, margin: 0 }}>Nenhuma analise ainda. Va para o Analisador e cole uma conversa!</p>
+              </div>
+            ) : entries.slice().reverse().map((e, i) => (
+              <div key={i} style={{ padding: 14, borderRadius: 12, marginBottom: 8, background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.04)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, color: "#6B6F80" }}>{e.time}</span>
+                  <span style={{ fontSize: 11, color: "#8B8FA3" }}>{e.mentor}</span>
+                </div>
+                <p style={{ margin: "0 0 6px", fontSize: 13, color: "#A0A4B8" }}>{e.preview}</p>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {e.sig.map((s, j) => (
+                    <span key={j} style={{ padding: "3px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, background: `${sC[s.severity]}15`, color: sC[s.severity] }}>{s.label}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<SuperCerebro />);
+</script>
+</body>
+</html>
